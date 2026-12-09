@@ -6,6 +6,7 @@ Example:
       --pricing data/pricing.json --lang fr --out report.html
 """
 import argparse
+import csv
 import os
 import sys
 from datetime import date
@@ -103,6 +104,10 @@ def main(argv=None):
     """Run the tracker; turn unreadable or malformed input into a short message (exit 2)."""
     try:
         return _run(argv)
+    except csv.Error as problem:
+        print("track.py: cannot continue: unreadable CSV (%s). If the file came from Excel, "
+              "save it again as 'CSV UTF-8'." % problem, file=sys.stderr)
+        return 2
     except (OSError, ValueError) as problem:
         print("track.py: cannot continue: %s" % problem, file=sys.stderr)
         return 2
