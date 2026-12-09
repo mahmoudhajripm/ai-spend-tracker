@@ -1,0 +1,37 @@
+name: tests
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Python ${{ matrix.python-version }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.9", "3.10", "3.11", "3.12", "3.13"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+      - name: Show Python version
+        run: python --version
+      - name: Run the tests
+        run: python -I -m unittest discover -s tests -v
+      - name: Build the demo report in each language
+        run: |
+          cd skills/ai-spend-tracker
+          for lang in en fr ar; do
+            python -I scripts/track.py \
+              --events data/demo/events.csv --phases data/demo/phases.csv \
+              --budgets data/demo/budgets.json --subscriptions data/demo/subscriptions.csv \
+              --pricing data/demo/pricing_demo.json --plan-days 14 \
+              --as-of 2026-12-09 --lang "$lang" --demo --out "/tmp/report_$lang.html"
+          done
