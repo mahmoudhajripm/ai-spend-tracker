@@ -1,0 +1,5 @@
+{
+  "as_of": null,
+  "note": "Add dated prices here, in USD per million tokens, as strings. Fields: input_per_mtok, output_per_mtok, cache_read_per_mtok, cache_creation_per_mtok. A model missing here is reported as unpriced, never as $0.",
+  "models": {}
+}
