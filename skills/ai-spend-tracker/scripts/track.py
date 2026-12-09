@@ -24,7 +24,7 @@ import import_subscriptions  # noqa: E402
 import normalize  # noqa: E402
 
 
-def main(argv=None):
+def _run(argv=None):
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("--events", action="append", default=[], help="generic CSV usage file (repeatable)")
     p.add_argument("--anthropic-cost-json", action="append", default=[], help="Anthropic cost report JSON")
@@ -97,6 +97,15 @@ def main(argv=None):
     print("wrote %s (%d events, %d skipped rows)" % (
         args.out, len(events), sum(r["rows_skipped"] for r in reports)))
     return 0
+
+
+def main(argv=None):
+    """Run the tracker; turn unreadable or malformed input into a short message (exit 2)."""
+    try:
+        return _run(argv)
+    except (OSError, ValueError) as problem:
+        print("track.py: cannot continue: %s" % problem, file=sys.stderr)
+        return 2
 
 
 if __name__ == "__main__":

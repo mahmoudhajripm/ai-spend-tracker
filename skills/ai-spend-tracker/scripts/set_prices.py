@@ -19,7 +19,10 @@ import sys
 from datetime import date
 from decimal import Decimal
 
-from normalize import to_decimal
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+
+from normalize import to_decimal  # noqa: E402
 
 RATE_FIELDS = ("input_per_mtok", "output_per_mtok", "cache_read_per_mtok", "cache_creation_per_mtok")
 
