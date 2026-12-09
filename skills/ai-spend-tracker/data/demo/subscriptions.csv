@@ -1,0 +1,5 @@
+tool,price,period,currency,seats,department,renewal_date
+Demo Chat Plus,25,monthly,USD,4,Sales,2027-01-15
+Demo Chat Plus,25,monthly,USD,3,Operations,2027-01-20
+Demo Writer,120,yearly,USD,2,Marketing,2027-03-01
+Demo Notes,10,monthly,EUR,5,Operations,2027-02-10

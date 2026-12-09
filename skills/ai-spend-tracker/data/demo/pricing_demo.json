@@ -1,0 +1,8 @@
+{
+  "as_of": "2026-12-01",
+  "note": "DEMO prices, invented for the sample dataset. Not real prices.",
+  "models": {
+    "demo-large": {"input_per_mtok": "10.00", "output_per_mtok": "40.00", "cache_read_per_mtok": "1.00", "cache_creation_per_mtok": "12.50"},
+    "demo-small": {"input_per_mtok": "1.00", "output_per_mtok": "4.00"}
+  }
+}
