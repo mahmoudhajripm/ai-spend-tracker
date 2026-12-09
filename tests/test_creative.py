@@ -162,8 +162,8 @@ class Fuzz(unittest.TestCase):
                     f.write(text)
                 try:
                     events, report = generic_csv.read_file(path)
-                except ValueError:
-                    continue  # a clear, catchable refusal is acceptable
+                except (ValueError, csv.Error):
+                    continue  # a catchable refusal is acceptable here; the command line turns it into a message
                 self.assertEqual(report["rows_read"], len(events))
 
     def test_the_command_line_never_prints_a_traceback(self):
@@ -182,6 +182,60 @@ class Fuzz(unittest.TestCase):
                     sys.stdout, sys.stderr = old_out, old_err
                 self.assertIn(code, (0, 2, 3), seed)
                 self.assertNotIn("Traceback", err.getvalue(), seed)
+
+
+class UnreadableFiles(unittest.TestCase):
+    """Files that are not really CSV (UTF-16 from Excel, NUL bytes) get a clear message on every Python."""
+
+    def test_utf16_file_gets_a_clear_message_not_a_traceback(self):
+        with tempfile.TemporaryDirectory() as d:
+            path = os.path.join(d, "excel.csv")
+            with open(path, "w", encoding="utf-16", newline="") as f:
+                f.write("timestamp,provider,model,cost\n2026-11-01T10:00:00Z,p,m,1.5\n")
+            err = io.StringIO()
+            old_out, old_err = sys.stdout, sys.stderr
+            sys.stdout, sys.stderr = io.StringIO(), err
+            try:
+                code = track.main(["--events", path, "--allow-unpriced", "--out", os.path.join(d, "o.html")])
+            finally:
+                sys.stdout, sys.stderr = old_out, old_err
+            self.assertIn(code, (0, 2))
+            self.assertNotIn("Traceback", err.getvalue())
+
+    def test_nul_byte_in_the_middle_of_a_file(self):
+        with tempfile.TemporaryDirectory() as d:
+            path = os.path.join(d, "nul.csv")
+            with open(path, "wb") as f:
+                f.write(b"timestamp,provider,model,cost\n2026-11-01T10:00:00Z,p,m\x00,1.5\n")
+            err = io.StringIO()
+            old_out, old_err = sys.stdout, sys.stderr
+            sys.stdout, sys.stderr = io.StringIO(), err
+            try:
+                code = track.main(["--events", path, "--allow-unpriced", "--out", os.path.join(d, "o.html")])
+            finally:
+                sys.stdout, sys.stderr = old_out, old_err
+            self.assertIn(code, (0, 2))
+            self.assertNotIn("Traceback", err.getvalue())
+
+
+    def test_csv_error_from_an_older_python_is_handled(self):
+        """Python 3.10 and older raise csv.Error on NUL bytes; simulate it so every version checks the handling."""
+        original = generic_csv.read_file
+
+        def old_python_behaviour(path):
+            raise csv.Error("line contains NUL")
+        generic_csv.read_file = old_python_behaviour
+        err = io.StringIO()
+        old_out, old_err = sys.stdout, sys.stderr
+        sys.stdout, sys.stderr = io.StringIO(), err
+        try:
+            code = track.main(["--events", "x.csv", "--allow-unpriced", "--out", os.devnull])
+        finally:
+            sys.stdout, sys.stderr = old_out, old_err
+            generic_csv.read_file = original
+        self.assertEqual(code, 2)
+        self.assertIn("CSV UTF-8", err.getvalue())
+        self.assertNotIn("Traceback", err.getvalue())
 
 
 class PrivacyCanary(unittest.TestCase):
