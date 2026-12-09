@@ -79,6 +79,7 @@ Les données de démonstration et leurs prix sont inventés, et le rapport est s
 
 | Outil | Statut |
 |---|---|
+| Python 3.9, 3.10, 3.11, 3.12, 3.13 | Testé automatiquement à chaque modification (GitHub Actions) |
 | Claude | Développé et testé |
 | ChatGPT / Codex | Non testé |
 | Outils Google | Non testé |

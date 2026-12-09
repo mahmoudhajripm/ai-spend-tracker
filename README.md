@@ -79,6 +79,7 @@ The demo data and its prices are invented and the report is labeled as demo.
 
 | Tool | Status |
 |---|---|
+| Python 3.9, 3.10, 3.11, 3.12, 3.13 | Tested automatically on every change (GitHub Actions) |
 | Claude | Developed and tested |
 | ChatGPT / Codex | Not tested |
 | Google tools | Not tested |
