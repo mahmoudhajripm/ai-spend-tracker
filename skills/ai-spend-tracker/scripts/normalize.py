@@ -7,7 +7,8 @@ Rules (see the spec):
 """
 import hashlib
 import json
-from datetime import datetime, timezone
+import re
+from datetime import datetime, timedelta, timezone
 from decimal import Decimal, InvalidOperation
 
 CONFIDENCE = ("actual", "calculated", "estimated", "unverified")
@@ -43,20 +44,36 @@ def to_int(value):
         return None
 
 
+_ISO_RE = re.compile(
+    r"^(\d{4})-(\d{2})-(\d{2})"
+    r"(?:[T ](\d{2}):(\d{2})(?::(\d{2})(?:[.,](\d+))?)?\s*(Z|[+-]\d{2}(?::?\d{2})?)?)?$",
+    re.IGNORECASE)
+
+
 def to_utc_iso(value):
-    """Return an ISO 8601 UTC string, or None if the value cannot be parsed."""
+    """Return an ISO 8601 UTC string, or None if the value cannot be parsed.
+
+    Parsed by hand so the result is the same on every Python version: datetime.fromisoformat
+    is much stricter before 3.11 (odd fraction lengths, offsets like +0000) and would
+    silently drop rows there. A value with no offset is read as UTC.
+    """
     if value is None or str(value).strip() == "":
         return None
-    text = str(value).strip().replace("Z", "+00:00")
+    match = _ISO_RE.match(str(value).strip())
+    if not match:
+        return None
+    year, month, day, hour, minute, second, fraction, offset = match.groups()
     try:
-        parsed = datetime.fromisoformat(text)
+        parsed = datetime(int(year), int(month), int(day), int(hour or 0), int(minute or 0),
+                          int(second or 0), int(((fraction or "") + "000000")[:6]))
+        zone = timezone.utc
+        if offset and offset.upper() != "Z":
+            digits = offset[1:].replace(":", "")
+            delta = timedelta(hours=int(digits[:2]), minutes=int(digits[2:4] or 0))
+            zone = timezone(delta if offset[0] == "+" else -delta)
+        parsed = parsed.replace(tzinfo=zone)
     except ValueError:
-        try:
-            parsed = datetime.strptime(text, "%Y-%m-%d")
-        except ValueError:
-            return None
-    if parsed.tzinfo is None:
-        parsed = parsed.replace(tzinfo=timezone.utc)
+        return None
     return parsed.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
